@@ -5,20 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glassballs — Support</title>
 <style>
+  /*
+   * This page's look is a direct port of the game's own rendering code:
+   *   starfield  → Gameplay/StarField.swift  (see the JS below, constant-by-constant)
+   *   title      → Gameplay/TitleText.swift L112 (.systemFont weight .semibold),
+   *                L129–132 chrome material (baseColor white 0.97, metallic 0.85,
+   *                roughness 0.15) — rendered here as a CSS chrome-band gradient.
+   *   accents    → ImmersiveView.swift orreryShellTint/orreryGlowColor L1044–1049,
+   *                L1227–1231: hue = 0.05 + 0.55*t, t = log2-mapped tonal root
+   *                over 33…880 Hz; 0 → warm amber, 1 → cool blue.
+   */
   :root {
     color-scheme: dark;
+    /* orreryGlowColor (sat .70, bri 1.0):
+       t=0 → hsb(18°,.70,1)  = rgb(255,130,77)   warm amber (low tonal root)
+       t=1 → hsb(216°,.70,1) = rgb(77,148,255)   cool blue  (high tonal root) */
+    --glow-warm: rgb(255, 130, 77);
+    --glow-cool: rgb(77, 148, 255);
+    /* orreryShellTint (sat .55, bri 1.0, alpha .32) — the faint glass tint */
+    --shell-warm: rgba(255, 157, 115, 0.32);
+    --shell-cool: rgba(115, 171, 255, 0.32);
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body {
-    background: radial-gradient(ellipse at 50% -20%, #101426 0%, #05060c 60%, #020308 100%);
-    background-attachment: fixed;
+    background: #000;             /* the game's space is pure black */
     color: #c9cfdd;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
     line-height: 1.7;
     min-height: 100vh;
     padding: 4rem 1.5rem;
   }
+  #starfield {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    display: block;
+  }
   main {
+    position: relative;
+    z-index: 1;
     max-width: 40rem;
     margin: 0 auto;
   }
@@ -27,26 +54,43 @@
     height: 4.5rem;
     margin: 0 auto 2.5rem;
     border-radius: 50%;
+    /* A planet from the Orrery: glass shell tinted by its tonal root
+       (shell tint alpha .32), warm amber pole → cool blue pole. */
     background:
       radial-gradient(circle at 32% 28%, rgba(255,255,255,0.55) 0%, rgba(255,255,255,0.08) 22%, rgba(255,255,255,0) 40%),
-      radial-gradient(circle at 50% 55%, rgba(120,160,255,0.35) 0%, rgba(60,80,160,0.15) 55%, rgba(20,25,50,0.05) 100%);
-    border: 1px solid rgba(160,180,255,0.25);
+      linear-gradient(160deg, var(--shell-warm) 0%, rgba(20,16,12,0.10) 45%, var(--shell-cool) 100%);
+    border: 1px solid rgba(180, 195, 235, 0.28);
     box-shadow:
-      0 0 40px rgba(100,140,255,0.18),
-      inset 0 -8px 20px rgba(80,110,220,0.20);
+      0 0 40px rgba(77, 148, 255, 0.16),
+      0 0 24px rgba(255, 130, 77, 0.08),
+      inset 0 -8px 20px rgba(77, 148, 255, 0.18),
+      inset 0 8px 16px rgba(255, 130, 77, 0.10);
   }
   h1 {
-    color: #eef1f8;
+    /* TitleText: system font, .semibold, extruded chrome ("Apple hello"). */
     font-weight: 600;
-    font-size: 1.8rem;
+    font-size: 2.6rem;
     letter-spacing: 0.02em;
     text-align: center;
     margin-bottom: 0.4rem;
+    background: linear-gradient(180deg,
+      #f7f7f9 0%,      /* baseColor white 0.97 (TitleText.swift L130) */
+      #d8dade 30%,
+      #8e9198 47%,
+      #3a3c42 52%,     /* the dark chrome band the in-game title catches */
+      #b9bcc4 78%,
+      #eceef2 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 14px rgba(255,255,255,0.12));
   }
   .tagline {
     text-align: center;
     color: #7a8299;
     font-size: 0.95rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
     margin-bottom: 3rem;
   }
   h2 {
@@ -54,27 +98,31 @@
     font-weight: 600;
     font-size: 1.15rem;
     margin: 2.4rem 0 1rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid var(--shell-warm);
+    display: inline-block;
   }
   p { margin-bottom: 1.2rem; }
   .faq-item {
-    border: 1px solid rgba(160,180,255,0.15);
+    border: 1px solid rgba(115, 171, 255, 0.18);   /* shell-cool, faded */
     border-radius: 0.8rem;
-    background: rgba(100,140,255,0.04);
+    background: rgba(77, 148, 255, 0.05);
     padding: 1.1rem 1.4rem;
     margin-bottom: 1rem;
+    backdrop-filter: blur(2px);
   }
   .faq-item .q {
-    color: #eef1f8;
+    color: #ffd9c2;                                 /* warm-amber family */
     font-weight: 600;
     margin-bottom: 0.4rem;
   }
   .faq-item p { margin-bottom: 0; }
-  a { color: #9db4ff; text-decoration: none; }
-  a:hover { text-decoration: underline; }
+  a { color: var(--glow-cool); text-decoration: none; }
+  a:hover { text-decoration: underline; color: #a8c6ff; }
   footer {
     margin-top: 3.5rem;
     padding-top: 1.5rem;
-    border-top: 1px solid rgba(160,180,255,0.12);
+    border-top: 1px solid rgba(115, 171, 255, 0.14);
     color: #7a8299;
     font-size: 0.9rem;
     text-align: center;
@@ -82,6 +130,7 @@
 </style>
 </head>
 <body>
+<canvas id="starfield" aria-hidden="true"></canvas>
 <main>
   <div class="orb" aria-hidden="true"></div>
   <h1>Glassballs</h1>
@@ -113,5 +162,163 @@
     <a href="privacy.html">Privacy policy</a> — Glassballs collects no data.
   </footer>
 </main>
+<script>
+/*
+ * Port of the game's actual starscape — Gameplay/StarField.swift — same
+ * constants, same distributions, same colours. Mapping (JS → Swift source):
+ *   PALETTE            → StarField.swift L23–30  (6-stop B–V ramp, O/B → M)
+ *   WEIGHTS            → L33   [0.05, 0.12, 0.16, 0.20, 0.24, 0.23]
+ *   SHELL_RADII        → L34   [6, 10, 16] m depth shells
+ *   TOTAL = 2400       → L62
+ *   b = rand^2.6       → L69   (magnitude skewed to faint)
+ *   baseSize = r*0.0016→ L70
+ *   size = base*(0.5+3.5b) → L71   (half-size of the star quad, metres)
+ *   brilliant re-roll  → L75   (b > 0.8 → bucket = min(bucket, randInt 0..2))
+ *   TWINKLE_GROUPS = 8 → L87   (round-robin j % 8 per colour bucket, L91)
+ *   randomDirection    → L141–151 (Marsaglia uniform-on-sphere)
+ *   weightedIndex      → L153–158
+ * Twinkle clock → AppModel.swift L1932–1940 (updateOrrery scintillation):
+ *   updated at ~30 Hz; per group i:
+ *     rate    = 3.0 + 1.3*sin(i*2.1)        rad/s
+ *     phase   = i*2.3995                    (golden-angle spread)
+ *     opacity = 0.66 + 0.34*sin(t*rate + phase)   → 0.32 … 1.0
+ * Stars are square quads facing the viewer (StarField renders inward-facing
+ * merged quads, L109–137) — hence fillRect squares, not round dots.
+ */
+(function () {
+  var canvas = document.getElementById('starfield');
+  var ctx = canvas.getContext('2d');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var PALETTE = [            // StarField.swift L23–30 (×255, rounded)
+    [156, 189, 255],         // O/B  blue-white
+    [219, 232, 255],         // A    white
+    [255, 252, 242],         // F    pale
+    [255, 245, 209],         // G    yellow (Sun)
+    [255, 219, 168],         // K    orange
+    [255, 189, 148]          // M    red-orange
+  ];
+  var WEIGHTS = [0.05, 0.12, 0.16, 0.20, 0.24, 0.23];  // L33
+  var SHELL_RADII = [6, 10, 16];                       // L34
+  var TOTAL = 2400;                                    // L62
+  var TWINKLE_GROUPS = 8;                              // L87
+  var VFOV = 70 * Math.PI / 180;   // one head-on window into the full-sphere sky
+
+  // Marsaglia uniform-on-sphere — StarField.swift L141–151.
+  function randomDirection() {
+    var x = 0, y = 0, s = 2;
+    while (s >= 1 || s === 0) {
+      x = Math.random() * 2 - 1;
+      y = Math.random() * 2 - 1;
+      s = x * x + y * y;
+    }
+    var f = Math.sqrt(1 - s);
+    return [2 * x * f, 2 * y * f, 1 - 2 * s];
+  }
+
+  // Weighted colour-bucket sample — StarField.swift L153–158.
+  function weightedIndex() {
+    var total = 0, i;
+    for (i = 0; i < WEIGHTS.length; i++) total += WEIGHTS[i];
+    var r = Math.random() * total;
+    for (i = 0; i < WEIGHTS.length; i++) {
+      if (r < WEIGHTS[i]) return i;
+      r -= WEIGHTS[i];
+    }
+    return WEIGHTS.length - 1;
+  }
+
+  // Generation loop — StarField.swift L61–100.
+  var buckets = PALETTE.map(function () { return []; });
+  for (var n = 0; n < TOTAL; n++) {
+    var dir = randomDirection();
+    var radius = SHELL_RADII[Math.floor(Math.random() * SHELL_RADII.length)];
+    var b = Math.pow(Math.random(), 2.6);              // L69
+    var baseSize = radius * 0.0016;                    // L70
+    var size = baseSize * (0.5 + 3.5 * b);             // L71 (half-size, m)
+    var bi = weightedIndex();
+    if (b > 0.8) bi = Math.min(bi, Math.floor(Math.random() * 3));  // L75
+    buckets[bi].push({
+      x: dir[0] * radius, y: dir[1] * radius, z: dir[2] * radius,
+      r: radius, halfSize: size
+    });
+  }
+
+  // Twinkle groups: round-robin j % 8 within each colour — L87–99.
+  var groups = [];               // { color, stars[] }, global index = fade clock i
+  for (var c = 0; c < buckets.length; c++) {
+    var per = [];
+    for (var g = 0; g < TWINKLE_GROUPS; g++) per.push([]);
+    for (var j = 0; j < buckets[c].length; j++) per[j % TWINKLE_GROUPS].push(buckets[c][j]);
+    for (g = 0; g < TWINKLE_GROUPS; g++) {
+      if (per[g].length) {
+        groups.push({ color: 'rgb(' + PALETTE[c].join(',') + ')', stars: per[g] });
+      }
+    }
+  }
+
+  var W = 0, H = 0, DPR = 1, focal = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    focal = 0.5 * H / Math.tan(VFOV / 2);
+    // Project every star once per resize (camera at origin, looking down −z).
+    for (var gi = 0; gi < groups.length; gi++) {
+      var stars = groups[gi].stars;
+      for (var si = 0; si < stars.length; si++) {
+        var s = stars[si];
+        if (s.z >= -0.01) { s.visible = false; continue; }
+        var inv = 1 / -s.z;
+        var sx = W / 2 + focal * s.x * inv;
+        var sy = H / 2 - focal * s.y * inv;
+        // Angular half-size s.halfSize / r → screen half-size in px.
+        var half = (s.halfSize / s.r) * focal;
+        var px = 2 * half;
+        if (sx < -px || sx > W + px || sy < -px || sy > H + px) { s.visible = false; continue; }
+        s.visible = true; s.sx = sx; s.sy = sy; s.px = Math.max(px, 0.7);
+      }
+    }
+    draw(lastT);
+  }
+
+  function draw(t) {
+    ctx.clearRect(0, 0, W, H);
+    for (var gi = 0; gi < groups.length; gi++) {
+      var grp = groups[gi];
+      // AppModel.swift L1936–1938 — the per-group scintillation clock.
+      var rate = 3.0 + 1.3 * Math.sin(gi * 2.1);
+      var phase = gi * 2.3995;
+      ctx.globalAlpha = 0.66 + 0.34 * Math.sin(t * rate + phase);
+      ctx.fillStyle = grp.color;
+      var stars = grp.stars;
+      for (var si = 0; si < stars.length; si++) {
+        var s = stars[si];
+        if (!s.visible) continue;
+        ctx.fillRect(s.sx - s.px / 2, s.sy - s.px / 2, s.px, s.px);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  var lastT = 0, lastFrame = 0;
+  function tick(ms) {
+    // ~30 Hz, matching the game's every-3rd-frame throttle (AppModel L1933).
+    if (ms - lastFrame >= 33) {
+      lastFrame = ms;
+      lastT = ms / 1000;
+      draw(lastT);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  if (!reduced) requestAnimationFrame(tick);
+  // Reduced motion: the static field keeps the varied per-group opacities of t=0.
+})();
+</script>
 </body>
 </html>
